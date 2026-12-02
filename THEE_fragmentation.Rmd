@@ -179,7 +179,7 @@ The function `simulate_pop()` runs the full simulation over `t_max` generations 
 
 3.  **generation (i) \> `split_time + 1`** From then on both habitats are simulated independently, each with its own carrying capacity. After each generation, migration can occur, where individual moves to the other habitat with probability migrate, drawn separately for wild types and mutants. Migration is symmetric in its rate but not in its effect. The number of migrants is proportional to the size of the source habitat and migration is possible in both directions.
 
-It's important to note that `spit_time` must be equal to 1, because in the for loop, `i` isn't counted the same way as our number of generations, but is shifted by one. Furthermore, the three phases mentioned above are not represented in the same order in the code. However, this does not affect the calculations, since the if statements check the number of past generations.
+It's important to note that `split_time` must be equal to 1, because in the for loop, `i` isn't counted the same way as our number of generations, but is shifted by one. Furthermore, the three phases mentioned above are not represented in the same order in the code. However, this does not affect the calculations, since the if statements check the number of past generations.
 
 At the end the function returns a list of three data frames: main (habitat A), B and C, containing the population sizes for each habitat. If the population dies out or reaches twice its starting size before the split, B and C are empty.
 
@@ -839,7 +839,7 @@ Evolutionary rescue can remain possible when a habitat is fragmented after the r
 
 Jan Leuenberger Code: carrying capacity, migration , plotting model, plotting analyses Report: Results, Discussion, Abstract
 
-Safeeya Ramis Code: split time, habitat proportion, split ratio, Analyses Report: Introduction, Methods , Discussion AI promts and pdf knitting
+Safeeya Ramis Code: split time, habitat proportion, split ratio, Analyses Report: Introduction, Methods , Discussion AI prompts and pdf knitting
 
 # Appendix
 
