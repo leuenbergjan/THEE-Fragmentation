@@ -3,10 +3,10 @@ title: "Evolutionary rescue under habitat fragmentation"
 author: "Jan Leuenberger & Safeeya Ramis"
 date: "2026-10-28"
 output:
+  pdf_document: default
   html_document:
     code_folding: hide
     theme: journal
-  pdf_document: default
 ---
 
 # Abstract
@@ -462,7 +462,7 @@ init_A           <- 0
 m_rate           <- 0.001
 max_gen_analysis <- 1000
 K_analysis       <- 1000
-no_replicates    <- 10    # more replicates give more precise probabilities
+no_replicates    <- 1000    # more replicates give more precise probabilities
 max_attempts     <- 5000
 rescue_frac      <- 1  
 migrate          <- 0.01    # rescue = A >= rescue_frac * K of the habitat, changeable 
