@@ -56,7 +56,7 @@ Following you will find a table containing the most important variables and para
 | `K` | carrying capacity of the original (unsplit) habitat; limits growth and is divided among B and C in the same proportions as the habitat size |
 | `migrate` | migration rate: (between 0 and 1) with which each individual moves to the other habitat in every generation after the split. |
 
-### Packages needed
+### Packages needed...
 To run the code, the following packages are required.
 
 \- ggplot2
@@ -72,6 +72,13 @@ If they have not been installed yet, you can do this as follows by using the com
 \- `install.packages("tidyr")`
 
 \- `install.packages("dplyr")`
+
+## ...to create a pdf
+
+Our Markdown is theoretically intended to be knitted in the HTML version. However, if you still want the report to be displayed in PDF format, you'll need to install the LaTeX version as well.
+You can do this by installing package tinitex:
+
+\- `install.packages("tinytex")`
 
 Please note that this project was created with the R version 4.5.2 (2025-10-31 ucrt), which might be needed to run the code properly.
 

@@ -3,10 +3,10 @@ title: "Evolutionary rescue under habitat fragmentation"
 author: "Jan Leuenberger & Safeeya Ramis"
 date: "2026-10-28"
 output:
-  pdf_document: default
   html_document:
     code_folding: hide
     theme: journal
+  pdf_document: default
 ---
 
 # Abstract
@@ -87,7 +87,7 @@ To ensure that there is no confusion and that the parameters and variables are c
 | `K`            | 1000     |
 | `migrate`      | 0.01     |
 
-The carrying capacity of habitat A is set at 1000 individuals. Based on the `habitat_prop` we know that habitat B is able to carry 800 individuals $(K * habitat_{prop})$ and habitat C is able to carry 200 individuals $(K*(1-habitat_{prop}))$. From the `split_ratio` we know that 140 wild type individuals and 70 mutant individuals are located within the habitat B $(N_{a} * split_{time})$ & $(N_{A} * split_{time})$. In habitat C we will then be able to find 60 wild type individuals and 30 mutant individuals $(N_{a} * (1- split_{time})$ & $(N_{A} * (1- split_{time}))$. With `migrate` = 0.01, each individual has a 1% chance per generation of moving to the other habitat.
+Our habitat will be split after 30 generations. The carrying capacity of habitat A is set at 1000 individuals. Based on the `habitat_prop` we know that habitat B is able to carry 800 individuals $(K * habitat_{prop})$ and habitat C is able to carry 200 individuals $(K*(1-habitat_{prop}))$. From the `split_ratio` we know that 140 wild type individuals and 70 mutant individuals are located within the habitat B $(N_{a} * split_{ratio})$ & $(N_{A} * split_{ratio})$. In habitat C we will then be able to find 60 wild type individuals and 30 mutant individuals $(N_{a} * (1- split_{ratio})$ & $(N_{A} * (1- split_{ratio}))$. With `migrate` = 0.01, each individual has a 1% chance per generation of moving to the other habitat.
 
 ## Model/Simulation
 
@@ -140,7 +140,7 @@ Our actual simulation begins in the second chunk, although the change in populat
 
 The function then returns a vector `c(N_a_new, N_A_new)`, containing the current population size based on these calculations.
 
-Since the base model describes exponential growth and this needed to be converted to logistic growth in this model, we used AI to some extent to adapt the code for this purpose.
+Since the base model describes exponential growth we wanted to adjust this to reflect logistical growth so that it would be more realistic for vertebrate and invertebrate species.Therefore to convert exponential growth into logistic growth in this model, we used AI to some extent to adapt the code for this purpose.
 
 ```{r Simulation-one-gen}
 simulate_one_gen <- function(N_a, N_A, decay_rate, sel_coeff, mut_rate, K) {
@@ -179,7 +179,7 @@ The function `simulate_pop()` runs the full simulation over `t_max` generations 
 
 3.  **generation (i) \> `split_time + 1`** From then on both habitats are simulated independently, each with its own carrying capacity. After each generation, migration can occur, where individual moves to the other habitat with probability migrate, drawn separately for wild types and mutants. Migration is symmetric in its rate but not in its effect. The number of migrants is proportional to the size of the source habitat and migration is possible in both directions.
 
-It's important to note that `spit_time` must be equal to 1, because in the for loop, `i` isn't counted the same way as our number of generations, but is shifted by one. Furthermore, the three phases mentioned above are not represented in the same order in the code. However, this does not affect the calculations, since the if statements check the number of past generations.
+It's important to note that `split_time` must be equal to 1, because in the for loop, `i` isn't counted the same way as our number of generations, but is shifted by one. Furthermore, the three phases mentioned above are not represented in the same order in the code. However, this does not affect the calculations, since the if statements check the number of past generations.
 
 At the end the function returns a list of three data frames: main (habitat A), B and C, containing the population sizes for each habitat. If the population dies out or reaches twice its starting size before the split, B and C are empty.
 
@@ -402,7 +402,7 @@ plot_habitats <- function(output, K, habitat_prop, split_time, xlim_max = NULL) 
 }
 ```
 
-```{r plotting-model}
+```{r set-model, fig.cap="Figure 1: x"}
 # ============================================================
 # Usage
 # (simulate_one_gen and simulate_pop must be defined first)
@@ -419,20 +419,26 @@ migrate      <- 0.01
 output <- simulate_pop(600, 0, 0.01, 0.2, 0.001, max_gen, K,
                        habitat_prop, split_ratio , split_time,migrate)
 
-# overview plot
-plot_split(output, K = K, habitat_prop = habitat_prop, split_time = split_time)
 
-# panels for habitat B and C
-plot_habitats(output, K = K, habitat_prop = habitat_prop, split_time = split_time)
+
+
+```
+
+```{r plot-overview-150, fig.cap="Figure 1: Overview of population dynamics over 150 generations."}
 
 # zoomed in on the first 150 generations
 plot_split(output, K = K, habitat_prop = habitat_prop,
            split_time = split_time, xlim_max = 150)
+
+```
+
+```{r plot-overview-150-BC, fig.cap="Figure 2: Population dynamics in habitats B and C over 150 generations."}
+
+# zoomed in on the first 150 generations
 plot_habitats(output, K = K, habitat_prop = habitat_prop,
               split_time = split_time, xlim_max = 150)
 
 ```
-
 # Analyses and Results
 
 A single simulation is one random realization of the model, so we repeated each scenario and report the rescue probability, the proportion of replicates in which rescue occurred. Only the parameters named in each analysis are varied. Migration is switched on in analyses 1 to 5 (migrate = 0.01) and varied only in the last analysis.
@@ -589,7 +595,7 @@ to_long <- function(rescue_prob) {
 }
 ```
 
-```{r analyses-1, results= 'hide'}
+```{r analyses-1, results= 'hide', fig.cap="Figure 3: Shows how the probability of rescue increases the later the habitat is split."}
 # =======================================================================
 # ANALYSIS 1: split time varies, habitat proportion fixed
 # =======================================================================
@@ -601,7 +607,7 @@ res1 <- run_scenarios(
 )
 # save as long1
 long1 <- to_long(res1$prob)
-print(res1$prob)
+# print(res1$prob)
 
 # plot results
 ggplot(long1, aes(x = st, y = rescue_probability,
@@ -617,11 +623,12 @@ ggplot(long1, aes(x = st, y = rescue_probability,
   theme_minimal(base_size = 16)
 ```
 
+
 ## Timing of fragmentation
 
 This plot shows the proportion of 100 replicate simulations in which the mutant reached the rescue threshold (100% of K), depending on the generation at which the habitat was split into two equal halves. Rescue probability tended to increase with later splits, from about 0.24 (B) and 0.23 (C) at generation 10 to about 0.43 and 0.41 at generation 100, with a dip at generation 30. Habitats B and C behaved very similarly, as expected for identical halves. The probability that both were rescued was lower (about 0.06 to 0.17) and stayed roughly flat from generation 50 onwards.
 
-```{r analyses-2, results='hide'}
+```{r analyses-2, results='hide', fig.cap="Figure 4: Illustrate the influence of habitat size on the rescue probability and  that the smaller habitats seem to be rescued more often."}
 # =======================================================================
 # ANALYSIS 2: habitat proportion varies, split time fixed
 # =======================================================================
@@ -631,7 +638,7 @@ res2 <- run_scenarios(
   split_ratios = 0.5
 )
 long2 <- to_long(res2$prob)
-print(res2$prob)
+# print(res2$prob)
 
 ggplot(long2, aes(x = hp, y = rescue_probability,
                   color = population, group = population)) +
@@ -652,7 +659,7 @@ ggplot(long2, aes(x = hp, y = rescue_probability,
 
 This Figure shows how rescue probability changes when the habitat is split differently at generation 30. The x-axis gives the share of the original habitat and also of K that goes to habitat B, with habitat C receiving the remainder, while individuals were still divided evenly. The smaller habitat was rescued more often. At a habitat proportion of 0.1, habitat B (10% of K) was rescued in 39% of the 100 replicates and habitat C (90% of K) in only 5%. As B grew towards equal size, its rescue probability fell (0.18 at 0.5) and that of C rose (0.26 at 0.5). The probability that both habitats were rescued stayed low at 0.05 to 0.10.
 
-```{r analyses-3, results='hide'}
+```{r analyses-3, results='hide', fig.cap="Figure 5: Shows that the split ratio has almost no effect on the probability of rescue."}
 # =======================================================================
 # ANALYSIS 3: split ratio varies, habitat proportion fixed
 # =======================================================================
@@ -665,7 +672,7 @@ res3 <- run_scenarios(
 
 long3 <- to_long(res3$prob)
 
-print(res3$prob)
+# print(res3$prob)
 
 ggplot(long3, aes(x = sr, y = rescue_probability,
                   color = population, group = population)) +
@@ -696,7 +703,7 @@ ggplot(long3, aes(x = sr, y = rescue_probability,
 
 the third analyses shows the effect of how individuals are distributed at the split, with habitats of equal size split at generation 30. The x-axis gives the probability (split ratio) that an individual is assigned to habitat B, with the remaining individuals going to C. Rescue probability showed no consistent trend across split ratios. Habitat B was rescued in 17% to 32% of the 100 replicates and habitat C in 19% to 33%, and the two habitats did not differ clearly at any ratio. Both curves peaked at a split ratio of 0.3. The probability that both habitats were rescued was lower at more uneven splits.
 
-```{r analyses-4, results='hide'}
+```{r analyses-4, results='hide', fig.cap="Figure 6: Shows that small habitats are rescued more often than large habitats."}
 # =======================================================================
 # ANALYSIS 4: both vary (full grid)
 # =======================================================================
@@ -706,7 +713,7 @@ res4 <- run_scenarios(
   split_ratios = 0.5
 )
 long4 <- to_long(res4$prob)
-print(res4$prob)
+# print(res4$prob)
 
 # heatmap: one panel per population
 # label showing the proportion of BOTH habitats on two lines, e.g. "B 0.1" over "C 0.9"
@@ -730,44 +737,7 @@ ggplot(long4, aes(x = hp_label, y = factor(st), fill = rescue_probability)) +
 
 This heatmap combines both factors for habitat proportions of 0.1, 0.25 and 0.5. Rescue of habitat B increased with split time at every proportion. It was highest when B was smallest: at a proportion of 0.1 it rose from 0.44 to 1.00, compared with 0.17 to 0.53 at 0.5. Habitat C, the larger habitat in unequal splits, was rarely rescued (at most 0.17). Only at equal size did its rescue probability increase with split time (0.13 to 0.46). Rescue of both habitats stayed low (0.05 to 0.25). The smaller habitat was thus rescued more often than the larger one. This difference grew with later splits.
 
-```{r analyses-5, results='hide'}
-# =======================================================================
-# ANALYSIS 5: split time and split ratio vary (full grid)
-# =======================================================================
-
-res5 <- run_scenarios(
-  split_times   = c(10, 30, 50, 100),
-  habitat_props = 0.5,
-  split_ratios  = c(0.1, 0.25, 0.5)
-)
-
-long5 <- to_long(res5$prob)
-
-print(res5$prob)
-
-# Heatmap: one panel per population
-ggplot(long5, aes(x = factor(sr), y = factor(st),
-                  fill = rescue_probability)) +
-  geom_tile(color = "white") +
-  geom_text(aes(label = sprintf("%.2f", rescue_probability)),
-            size = 3.5) +
-  facet_wrap(~ population) +
-  scale_fill_viridis_c(limits = c(0, 1), option = "C") +
-  labs(
-    title = "Rescue probability by split time and split ratio",
-    x = "Split ratio (sr)",
-    y = "Split time (st)",
-    fill = "Rescue\nprobability"
-  ) +
-  theme_minimal(base_size = 16)
-
-```
-
-## Split time x split ratio
-
-This Plot combines split time with split ratios of 0.1, 0.25 and 0.5. Rescue probability increased with split time in both habitats. For habitat B it rose from about 0.2 at generation 10 to about 0.4 to 0.5 at generation 100. Habitat C showed the same pattern. Rescue of both habitats also increased, from 0.05 to 0.09 at generation 10 to about 0.2 at generation 100. The split ratio had little effect. Differences between ratios were small and showed no clear direction.
-
-```{r analysis-6, results='hide'}
+```{r analysis-6, results='hide', fig.cap="Figure 7: Shows that migration helps the small habitat, not both habitats."}
 # =======================================================================
 # ANALYSIS 6: migration rate and habitat proportion vary (full grid)
 # =======================================================================
@@ -815,7 +785,7 @@ When habitat sizes were unequal, the smaller habitat tended to be rescued more o
 
 ### Migration
 
-Migration has a larger effect when habitats are more uneven in size. Because the number of migrants is proportional to the population of the source habitat, the larger habitat sends many more individuals to the smaller one than it receives, so even low migration rates create a noticeable flow. In human-altered landscapes, migration corridors should therefore be recommended. This recommendation should be treated with caution because our results do not show that migration improves rescue overall. Rescue of both habitats dropped to zero at higher migration rates in unequal habitats, so the effects of corridors need further testing.
+Migration has a larger effect when habitats are more uneven in size. Fact is that migration benefits the smaller habitat in our model. Because the number of migrants is proportional to the population of the source habitat, the larger habitat sends many more individuals to the smaller one than it receives, so even low migration rates create a noticeable flow. In human-altered landscapes, migration corridors should therefore be recommended. This recommendation should be treated with caution because our results do not show that migration improves rescue overall. Rescue of both habitats dropped to zero at higher migration rates in unequal habitats, so the effects of corridors need further testing.
 
 ### Individual distribution
 
@@ -839,50 +809,83 @@ Evolutionary rescue can remain possible when a habitat is fragmented after the r
 
 Jan Leuenberger Code: carrying capacity, migration , plotting model, plotting analyses Report: Results, Discussion, Abstract
 
-Safeeya Ramis Code: split time, habitat proportion, split ratio, Analyses Report: Introduction, Methods , Discussion AI promts and pdf knitting
+Safeeya Ramis Code: split time, habitat proportion, split ratio, Analyses Report: Introduction, Methods , Discussion AI prompts and pdf knitting
 
 # Appendix
 
-## Additional plots
+## Population trajectory over time (100 generations)
+```{r plotting-model}
+# ============================================================
+# Usage
+# (simulate_one_gen and simulate_pop must be defined first)
+# ============================================================
+# set parameters
+max_gen      <- 1000
+K            <- 1000
+habitat_prop <- 0.8
+split_time   <- 50
+split_ratio  <- 0.5
+migrate      <- 0.01
 
-```{r Code-yard, echo= FALSE, error= FALSE,message = FALSE,warning = FALSE}
-if (FALSE) {
-  # If (FALSE) is here used to skip the following plots, without using # in every line.
-# =======================================================================
-# ANALYSIS 6: both vary (bar plots percentage)
-# =======================================================================
-outcome_cols <- c("Both rescued"    = "#2a9d8f",
-                  "Only B rescued"  = "darkgreen",
-                  "Only C rescued"  = "darkorange",
-                  "Neither rescued" = "grey75")
-
-plot_outcomes <- function(dat, x_var, x_label, title) {
-    dat <- dat %>%
-    mutate(outcome = case_when(
-      rescued_both ~ "Both rescued",
-      rescued_B    ~ "Only B rescued",
-      rescued_C    ~ "Only C rescued",
-      TRUE         ~ "Neither rescued"),
-      outcome = factor(outcome, levels = names(outcome_cols)[c(4, 3, 2, 1)]))
-  
-  ggplot(dat, aes(x = factor(.data[[x_var]]), fill = outcome)) +
-    geom_bar(position = "fill") +          # each bar sums to 1 (= 100 %)
-    scale_fill_manual(values = outcome_cols) +
-    labs(title = title, x = x_label, y = "Proportion of replicates", fill = "Outcome") +
-    theme_minimal((base_size= 16))
-}
-
-plot_outcomes(res1$data, "st", "Split time", "Outcome vs. split time (habitat proportion = 0.5)")
-plot_outcomes(res2$data, "hp", "Habitat proportion (B)", "Outcome vs. habitat proportion (split time = 30)")
-plot_outcomes(res3$data, "st", "Split time", "Outcome by split time and habitat proportion") +
-  facet_wrap(~ hp, labeller = label_both)
-}
+# run simulation and define it as output
+output <- simulate_pop(600, 0, 0.01, 0.2, 0.001, max_gen, K,
+                       habitat_prop, split_ratio , split_time,migrate)
 
 ```
 
-# References
+```{r plot-overview-1000, fig.cap="Appendix 1: Overview of population dynamics over 1000 generations."}
 
-Baiotto, T., & Guzman, L. M. (2025). Maintaining Local Adaptation Is Key for Evolutionary Rescue and Long-Term Persistence of Populations Experiencing Habitat Loss and a Changing Environment. Evolutionary Applications , 18(3). <https://doi.org/10.1111/eva.70081>
+# overview plot
+plot_split(output, K = K, habitat_prop = habitat_prop, split_time = split_time)
+
+```
+
+```{r plot-overview-1000-BC, fig.cap="Appendix 2: Population dynamics in habitats B and C over 1000 generations."}
+
+# panels for habitat B and C
+plot_habitats(output, K = K, habitat_prop = habitat_prop, split_time = split_time)
+
+```
+
+## Split time x split ratio
+```{r analyses-5, results='hide', fig.cap="Appendix 3: Relation between split time and split ratio show no clear trend."}
+# =======================================================================
+# ANALYSIS 5: split time and split ratio vary (full grid)
+# =======================================================================
+
+res5 <- run_scenarios(
+  split_times   = c(10, 30, 50, 100),
+  habitat_props = 0.5,
+  split_ratios  = c(0.1, 0.25, 0.5)
+)
+
+long5 <- to_long(res5$prob)
+
+# print(res5$prob)
+
+# Heatmap: one panel per population
+ggplot(long5, aes(x = factor(sr), y = factor(st),
+                  fill = rescue_probability)) +
+  geom_tile(color = "white") +
+  geom_text(aes(label = sprintf("%.2f", rescue_probability)),
+            size = 3.5) +
+  facet_wrap(~ population) +
+  scale_fill_viridis_c(limits = c(0, 1), option = "C") +
+  labs(
+    title = "Rescue probability by split time and split ratio",
+    x = "Split ratio (sr)",
+    y = "Split time (st)",
+    fill = "Rescue\nprobability"
+  ) +
+  theme_minimal(base_size = 16)
+
+```
+
+### Split time x split ratio
+
+This plot combines split time with split ratios of 0.1, 0.25 and 0.5. Rescue probability increased with split time in both habitats. For habitat B it rose from about 0.2 at generation 10 to about 0.4 to 0.5 at generation 100. Habitat C showed the same pattern. Rescue of both habitats also increased, from 0.05 to 0.09 at generation 10 to about 0.2 at generation 100. The split ratio had little effect. Differences between ratios were small and showed no clear direction.
+
+# References
 
 Bell, G., & Gonzalez, A. (2011). Adaptation and Evolutionary Rescue in Metapopulations Experiencing Environmental Deterioration. Science, 332(6035), 1327–1330. <https://doi.org/10.1126/science.1203105>
 
@@ -892,13 +895,5 @@ Ewers, R. M., & Didham, R. K. (2006). Confounding factors in the detection of sp
 
 Gonzalez, A., Ronce, O., Ferriere, R., & Hochberg, M. E. (2013). Evolutionary rescue: An emerging focus at the intersection between ecology and evolution. Philosophical Transactions of the Royal Society B: Biological Sciences, 368(1610). <https://doi.org/10.1098/rstb.2012.0404>
 
+
 Home, R., Angelone, S., Hunziker, M., & Bolliger, J. (2014). Public preferences for ecosystem-enhancing elements in agricultural landscapes in the Swiss lowlands. Journal of Integrative Environmental Sciences, 11(2), 93–108. <https://doi.org/10.1080/1943815X.2014.923913>
-
-
-
-
-
-
-
-
-
