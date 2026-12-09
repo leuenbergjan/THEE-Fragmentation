@@ -87,7 +87,7 @@ To ensure that there is no confusion and that the parameters and variables are c
 | `K`            | 1000     |
 | `migrate`      | 0.01     |
 
-The carrying capacity of habitat A is set at 1000 individuals. Based on the `habitat_prop` we know that habitat B is able to carry 800 individuals $(K * habitat_{prop})$ and habitat C is able to carry 200 individuals $(K*(1-habitat_{prop}))$. From the `split_ratio` we know that 140 wild type individuals and 70 mutant individuals are located within the habitat B $(N_{a} * split_{time})$ & $(N_{A} * split_{time})$. In habitat C we will then be able to find 60 wild type individuals and 30 mutant individuals $(N_{a} * (1- split_{time})$ & $(N_{A} * (1- split_{time}))$. With `migrate` = 0.01, each individual has a 1% chance per generation of moving to the other habitat.
+Our habitat will be split after 30 generations. The carrying capacity of habitat A is set at 1000 individuals. Based on the `habitat_prop` we know that habitat B is able to carry 800 individuals $(K * habitat_{prop})$ and habitat C is able to carry 200 individuals $(K*(1-habitat_{prop}))$. From the `split_ratio` we know that 140 wild type individuals and 70 mutant individuals are located within the habitat B $(N_{a} * split_{ratio})$ & $(N_{A} * split_{ratio})$. In habitat C we will then be able to find 60 wild type individuals and 30 mutant individuals $(N_{a} * (1- split_{ratio})$ & $(N_{A} * (1- split_{ratio}))$. With `migrate` = 0.01, each individual has a 1% chance per generation of moving to the other habitat.
 
 ## Model/Simulation
 
@@ -140,7 +140,7 @@ Our actual simulation begins in the second chunk, although the change in populat
 
 The function then returns a vector `c(N_a_new, N_A_new)`, containing the current population size based on these calculations.
 
-Since the base model describes exponential growth and this needed to be converted to logistic growth in this model, we used AI to some extent to adapt the code for this purpose.
+Since the base model describes exponential growth we wanted to adjust this to reflect logistical growth so that it would be more realistic for vertebrate and invertebrate species.Therefore to convert exponential growth into logistic growth in this model, we used AI to some extent to adapt the code for this purpose.
 
 ```{r Simulation-one-gen}
 simulate_one_gen <- function(N_a, N_A, decay_rate, sel_coeff, mut_rate, K) {
@@ -785,7 +785,7 @@ When habitat sizes were unequal, the smaller habitat tended to be rescued more o
 
 ### Migration
 
-Migration has a larger effect when habitats are more uneven in size. Because the number of migrants is proportional to the population of the source habitat, the larger habitat sends many more individuals to the smaller one than it receives, so even low migration rates create a noticeable flow. In human-altered landscapes, migration corridors should therefore be recommended. This recommendation should be treated with caution because our results do not show that migration improves rescue overall. Rescue of both habitats dropped to zero at higher migration rates in unequal habitats, so the effects of corridors need further testing.
+Migration has a larger effect when habitats are more uneven in size. Fact is that migration benefits the smaller habitat in our model. Because the number of migrants is proportional to the population of the source habitat, the larger habitat sends many more individuals to the smaller one than it receives, so even low migration rates create a noticeable flow. In human-altered landscapes, migration corridors should therefore be recommended. This recommendation should be treated with caution because our results do not show that migration improves rescue overall. Rescue of both habitats dropped to zero at higher migration rates in unequal habitats, so the effects of corridors need further testing.
 
 ### Individual distribution
 
@@ -887,8 +887,6 @@ This plot combines split time with split ratios of 0.1, 0.25 and 0.5. Rescue pro
 
 # References
 
-Baiotto, T., & Guzman, L. M. (2025). Maintaining Local Adaptation Is Key for Evolutionary Rescue and Long-Term Persistence of Populations Experiencing Habitat Loss and a Changing Environment. Evolutionary Applications , 18(3). <https://doi.org/10.1111/eva.70081>
-
 Bell, G., & Gonzalez, A. (2011). Adaptation and Evolutionary Rescue in Metapopulations Experiencing Environmental Deterioration. Science, 332(6035), 1327–1330. <https://doi.org/10.1126/science.1203105>
 
 Cheptou, P. O., Hargreaves, A. L., Bonte, D., & Jacquemyn, H. (2017). Adaptation to fragmentation: Evolutionarydynamics driven by human influences. In Philosophical Transactions of the Royal Society B: Biological Sciences (Vol. 372, Number 1712). Royal Society of London. <https://doi.org/10.1098/rstb.2016.0037>
@@ -897,4 +895,3 @@ Ewers, R. M., & Didham, R. K. (2006). Confounding factors in the detection of sp
 
 Gonzalez, A., Ronce, O., Ferriere, R., & Hochberg, M. E. (2013). Evolutionary rescue: An emerging focus at the intersection between ecology and evolution. Philosophical Transactions of the Royal Society B: Biological Sciences, 368(1610). <https://doi.org/10.1098/rstb.2012.0404>
 
-Home, R., Angelone, S., Hunziker, M., & Bolliger, J. (2014). Public preferences for ecosystem-enhancing elements in agricultural landscapes in the Swiss lowlands. Journal of Integrative Environmental Sciences, 11(2), 93–108. <https://doi.org/10.1080/1943815X.2014.923913>
