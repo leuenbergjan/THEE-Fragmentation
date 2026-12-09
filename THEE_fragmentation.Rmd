@@ -11,7 +11,7 @@ output:
 
 # Abstract
 
-Habitat fragmentation is a major threat to wildlife populations and can occur after ER has already begun, yet its effect on this process is not well understood. We extended the Orr & Unckless model into a discrete-time stochastic simulation of a haploid population with logistic growth. At a defined generation, the habitat was split into two fragments, and we varied the timing of the split, the relative habitat size, the distribution of individuals, and the migration rate. For each scenario, we estimated rescue probability from 100 replicates. ER remained possible after fragmentation, and rescue probability tended to increase with later splits, although this may be inflated because only populations that survived until the split were included. When migration was possible, smaller habitats were rescued more often than larger ones, whereas the distribution of individuals had little effect. Migration strongly influenced outcomes, but we found no evidence that it improved rescue overall. These patterns may partly reflect asymmetric migration and our rescue definition rather than true differences in adaptation. Further simulations are needed before these findings can inform conservation measures.
+Habitat fragmentation is a major threat to wildlife populations and can occur after evolutionary rescue (ER) has already begun, yet its effect on this process is not well understood. We extended the base model (Orr & Unckless model) into a discrete-time stochastic simulation of a haploid population with logistic growth. At a defined generation, the habitat was split into two fragments, and we varied the timing of the split, the relative habitat size, the distribution of individuals, and the migration rate. For each scenario, we estimated rescue probability from 100 replicates. ER remained possible after fragmentation, and rescue probability tended to increase with later splits, although this may be inflated because only populations that survived until the split were included. When migration was possible, smaller habitats were rescued more often than larger ones, whereas the distribution of individuals had little effect. Migration strongly influenced outcomes, but we found no evidence that it improved rescue overall. These patterns may partly reflect asymmetric migration and our rescue definition rather than true differences in adaptation. Further simulations are needed before these findings can inform conservation measures.
 
 # Introduction
 
@@ -462,7 +462,7 @@ init_A           <- 0
 m_rate           <- 0.001
 max_gen_analysis <- 1000
 K_analysis       <- 1000
-no_replicates    <- 100    # more replicates give more precise probabilities
+no_replicates    <- 10    # more replicates give more precise probabilities
 max_attempts     <- 5000
 rescue_frac      <- 1  
 migrate          <- 0.01    # rescue = A >= rescue_frac * K of the habitat, changeable 
@@ -470,6 +470,8 @@ migrate          <- 0.01    # rescue = A >= rescue_frac * K of the habitat, chan
 # core function from analyse section of base model
 run_scenarios <- function(split_times, habitat_props, split_ratios,migrates = migrate) {
   results <- list()
+  counters <- list()
+  
   
   # extend analysis with split_time, habitat_prop, split_ratio and migration
   for (st in split_times) {
@@ -480,10 +482,12 @@ run_scenarios <- function(split_times, habitat_props, split_ratios,migrates = mi
         # Habitat sizes
         K_B <- K_analysis * hp
         K_C <- K_analysis * (1 - hp)
-        
-        #set to zero
+         #set to zero
         i <- 0
         attempts <- 0
+        n_extinct_before <- 0   # runs that died out before the split
+        n_grew_before    <- 0   # runs that reached 2x initial size before the split
+        
         
         repeat {
           attempts <- attempts + 1
@@ -511,8 +515,16 @@ run_scenarios <- function(split_times, habitat_props, split_ratios,migrates = mi
             migrate      = mg
           )
           
-          # Skip runs that ended before the split time
-          if (nrow(one_run$B) == 0 || nrow(one_run$C) == 0) next
+         # Skip runs that ended before the split time, and record why
+          if (nrow(one_run$B) == 0 || nrow(one_run$C) == 0) {
+            last_gen <- tail(one_run$main, 1)
+            if (last_gen$a + last_gen$A == 0) {
+              n_extinct_before <- n_extinct_before + 1
+            } else {
+              n_grew_before <- n_grew_before + 1
+            }
+            next
+          }
           
           i <- i + 1
           
@@ -539,7 +551,14 @@ run_scenarios <- function(split_times, habitat_props, split_ratios,migrates = mi
           )
           
           if (i >= no_replicates) break
-         }
+        }
+        # store the counters of the scenario
+        counters[[length(counters) + 1]] <- data.frame(
+          st = st, hp = hp, sr = sr, mig = mg,
+          n_extinct_before = n_extinct_before,
+          n_grew_before    = n_grew_before,
+          n_total          = i + n_extinct_before + n_grew_before
+        )
         }
       }
     }
@@ -564,7 +583,9 @@ run_scenarios <- function(split_times, habitat_props, split_ratios,migrates = mi
       ),
       .groups = "drop"
     )
-  
+  # add the counters of discarded runs
+  counter_table <- do.call(rbind, counters)
+  rescue_prob <- dplyr::left_join(rescue_prob, counter_table, by = c("st", "hp", "sr", "mig"))
   # Define what will be returned
   return(list(
     data = data_table,
@@ -621,9 +642,20 @@ ggplot(long1, aes(x = st, y = rescue_probability,
   labs(title = "Rescue prob. for split time habitat proportion = 0.5",
        x = "Split time", y = "Rescue probability", color = "Population") +
   theme_minimal(base_size = 16)
+
 ```
 
-
+```{r analyses-1-counter, echo=FALSE}
+# counter: how many runs did not make it to the split time?
+knitr::kable(
+  res1$prob %>%
+    dplyr::select(st, n, n_extinct_before, n_grew_before, n_total) %>%
+    dplyr::mutate(share_extinct = round(n_extinct_before / n_total, 2)),
+  col.names = c("Split time", "Runs reaching split", "Extinct before split",
+                "Grew to 2x before split", "Runs simulated (total)", "Share extinct"),
+  caption = "Table 1: Runs discarded before the split (analysis 1)"
+)
+```
 ## Timing of fragmentation
 
 This plot shows the proportion of 100 replicate simulations in which the mutant reached the rescue threshold (100% of K), depending on the generation at which the habitat was split into two equal halves. Rescue probability tended to increase with later splits, from about 0.24 (B) and 0.23 (C) at generation 10 to about 0.43 and 0.41 at generation 100, with a dip at generation 30. Habitats B and C behaved very similarly, as expected for identical halves. The probability that both were rescued was lower (about 0.06 to 0.17) and stayed roughly flat from generation 50 onwards.
@@ -654,7 +686,17 @@ ggplot(long2, aes(x = hp, y = rescue_probability,
        color = "Population") +
   theme_minimal(base_size = 16)
 ```
-
+```{r analyses-2-counter, echo=FALSE}
+# counter: how many runs did not make it to the split time?
+knitr::kable(
+  res2$prob %>%
+    dplyr::select(hp, n, n_extinct_before, n_grew_before, n_total) %>%
+    dplyr::mutate(share_extinct = round(n_extinct_before / n_total, 2)),
+  col.names = c("Habitat proportion (B)", "Runs reaching split", "Extinct before split",
+                "Grew to 2x before split", "Runs simulated (total)", "Share extinct"),
+  caption = "Table 2: Runs discarded before the split (analysis 2)"
+)
+```
 ## Habitat proportion
 
 This Figure shows how rescue probability changes when the habitat is split differently at generation 30. The x-axis gives the share of the original habitat and also of K that goes to habitat B, with habitat C receiving the remainder, while individuals were still divided evenly. The smaller habitat was rescued more often. At a habitat proportion of 0.1, habitat B (10% of K) was rescued in 39% of the 100 replicates and habitat C (90% of K) in only 5%. As B grew towards equal size, its rescue probability fell (0.18 at 0.5) and that of C rose (0.26 at 0.5). The probability that both habitats were rescued stayed low at 0.05 to 0.10.
@@ -698,7 +740,17 @@ ggplot(long3, aes(x = sr, y = rescue_probability,
   ) +
   theme_minimal(base_size = 16)
 ```
-
+```{r analyses-3-counter, echo=FALSE}
+# counter: how many runs did not make it to the split time?
+knitr::kable(
+  res3$prob %>%
+    dplyr::select(sr, n, n_extinct_before, n_grew_before, n_total) %>%
+    dplyr::mutate(share_extinct = round(n_extinct_before / n_total, 2)),
+  col.names = c("Split ratio", "Runs reaching split", "Extinct before split",
+                "Grew to 2x before split", "Runs simulated (total)", "Share extinct"),
+  caption = "Table 3: Runs discarded before the split (analysis 3)"
+)
+```
 ## Distribution of individuals
 
 the third analyses shows the effect of how individuals are distributed at the split, with habitats of equal size split at generation 30. The x-axis gives the probability (split ratio) that an individual is assigned to habitat B, with the remaining individuals going to C. Rescue probability showed no consistent trend across split ratios. Habitat B was rescued in 17% to 32% of the 100 replicates and habitat C in 19% to 33%, and the two habitats did not differ clearly at any ratio. Both curves peaked at a split ratio of 0.3. The probability that both habitats were rescued was lower at more uneven splits.
@@ -732,7 +784,18 @@ ggplot(long4, aes(x = hp_label, y = factor(st), fill = rescue_probability)) +
        fill = "Rescue\nprobability") +
   theme_minimal(base_size= 16)
 ```
-
+```{r analyses-4-counter, echo=FALSE}
+# counter: how many runs did not make it to the split time?
+knitr::kable(
+  res4$prob %>%
+    dplyr::select(st, hp, n, n_extinct_before, n_grew_before, n_total) %>%
+    dplyr::mutate(share_extinct = round(n_extinct_before / n_total, 2)),
+  col.names = c("Split time", "Habitat proportion (B)", "Runs reaching split",
+                "Extinct before split", "Grew to 2x before split",
+                "Runs simulated (total)", "Share extinct"),
+  caption = "Table 4: Runs discarded before the split (analysis 4)"
+)
+```
 ## Split time x habitat proportion
 
 This heatmap combines both factors for habitat proportions of 0.1, 0.25 and 0.5. Rescue of habitat B increased with split time at every proportion. It was highest when B was smallest: at a proportion of 0.1 it rose from 0.44 to 1.00, compared with 0.17 to 0.53 at 0.5. Habitat C, the larger habitat in unequal splits, was rarely rescued (at most 0.17). Only at equal size did its rescue probability increase with split time (0.13 to 0.46). Rescue of both habitats stayed low (0.05 to 0.25). The smaller habitat was thus rescued more often than the larger one. This difference grew with later splits.
@@ -766,7 +829,18 @@ ggplot(long7, aes(x = hp_label, y = factor(mig), fill = rescue_probability)) +
        fill = "Rescue\nprobability") +
   theme_minimal(base_size = 16)
 ```
-
+```{r analysis-6-counter, echo=FALSE}
+# counter: how many runs did not make it to the split time?
+knitr::kable(
+  res7$prob %>%
+    dplyr::select(mig, hp, n, n_extinct_before, n_grew_before, n_total) %>%
+    dplyr::mutate(share_extinct = round(n_extinct_before / n_total, 2)),
+  col.names = c("Migration rate", "Habitat proportion (B)", "Runs reaching split",
+                "Extinct before split", "Grew to 2x before split",
+                "Runs simulated (total)", "Share extinct"),
+  caption = "Table 5: Runs discarded before the split (analysis 6)"
+)
+```
 ### Migration x habitat proportion
 
 The last analyses combines the migration rate with habitat proportions of 0.1, 0.25 and 0.5. Without migration, the habitats were rescued about equally often, at every proportion. Even the smallest habitat had no advantage. With migration, unequal habitats behaved very differently. The smaller habitat B was rescued more often. The larger habitat C was rarely rescued at 0.01, at most 0.11 and never at 0.05 or higher. Rescue of both habitats dropped to zero accordingly.
